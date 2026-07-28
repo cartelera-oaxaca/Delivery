@@ -1,44 +1,18 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>El Punto</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<style>:root{--bg:#0a0a0a;--card:#171717;--border:#262626}*{margin:0;padding:0;box-sizing:border-box}body{background:var(--bg);color:#f2f2f2;font-family:system-ui}.top{background:#d9d9d9;color:#111;padding:12px;text-align:center;font-weight:800;display:none}#logo{width:92%;max-width:420px;height:210px;object-fit:cover;border-radius:14px;margin:12px auto;display:none} #productos{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:12px 10px 90px}.prod{background:#171717;border:1px solid #262626;border-radius:12px;padding:6px;text-align:center}.prod img{width:100%;height:108px;object-fit:cover;border-radius:9px;background:#111}.antes{font-size:11px;color:#888;text-decoration:line-through}.ahora{font-size:14px;font-weight:900} #carBar{position:fixed;bottom:0;left:0;right:0;background:#a8e6a3;color:#000;display:flex;justify-content:space-between;padding:12px;z-index:1000;font-weight:800} #carBar button{background:#000;color:#a8e6a3;border:none;padding:10px 18px;border-radius:8px;font-weight:900}.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2000;display:none;align-items:center;justify-content:center;padding:12px}.modal.open{display:flex}.box{background:#101010;border:1px solid #333;border-radius:14px;width:100%;max-width:520px} #map,#mapCob{width:100%;height:380px}</style></head><body>
-<div class="top" id="topBar"><div id="f1"></div><div id="f2" style="font-weight:400;font-size:12px"></div></div>
-<img id="logo"><div id="bannerA5" style="margin:10px 14px;border-radius:12px;overflow:hidden;display:none"></div><div id="bannerA6" style="margin:10px 14px;border-radius:8px;overflow:hidden;display:none;background:#a8e6a3;color:#000;padding:10px;text-align:center;font-weight:700"></div><div id="bannerA7" style="margin:10px 14px;border-radius:12px;overflow:hidden;display:none"></div>
-<div style="padding:8px 14px;text-align:right"><button id="btnCob" style="padding:8px 14px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#fff">VER COBERTURA</button></div>
-<div id="productos"></div><div id="carBar"><span id="carInfo">🛒 0</span><button id="btnCar">Ver carrito</button></div>
-<div class="modal" id="modCob"><div class="box"><div style="padding:12px;display:flex;justify-content:space-between"><b>Cobertura</b><button onclick="this.closest('.modal').classList.remove('open')">✕</button></div><div id="mapCob"></div></div></div>
-<div class="modal" id="modCar"><div class="box" style="padding:14px"><b>Tu pedido</b><div id="resumen" style="margin:12px 0"></div><div id="map"></div><p id="statusPin"></p><button id="btnWhats" style="width:100%;margin-top:12px;background:#25D366;padding:14px;border-radius:10px;font-weight:900;border:none">WhatsApp</button></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>El Punto</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><style>body{background:#0a0a0a;color:#fff;font-family:system-ui;margin:0}.top{background:#d9d9d9;color:#111;padding:10px;text-align:center;font-weight:800}#productos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}#logo{width:90%;max-width:400px;margin:10px auto;display:block;border-radius:12px}.prod{background:#171717;border:1px solid #333;border-radius:10px;padding:6px;text-align:center}.prod img{width:100%;height:100px;object-fit:cover;border-radius:8px}</style></head><body>
+<div class="top" id="topBar"></div><img id="logo" style="display:none"><div id="productos"></div>
 <script>
-const SHEET_ID="1yOsHZc46GeAH4sDqjiJ8tmEecXWTCQIsQ3Xsz5TevbE";const WHATSAPP="5644276032";
-const POLIGONO=[[17.067589540518618,-96.74071311950684],[17.105839557963257,-96.76165580749512],[17.10042200306545,-96.77229881286623],[17.06535457451177,-96.75159931270174]];
-let DB={},carrito={},lat=17.0857,lng=-96.7565,pin,map,mapCob;
-function getCell(r){try{return (r?.c?.[0]?.v??"").toString().trim()}catch{return""}}
-function extractUrl(t){let m=(t||"").match(/https?:\/\/[^\s"']+/);return m?m[0]:"";}
-function esProducto(raw){return raw.includes("http") && /\d+(\.\d+)?\s+\d+(\.\d+)?/.test(raw);}
-function parseProducto(raw){if(!esProducto(raw))return null;let url=extractUrl(raw);let nums=raw.replace(url,"").trim().split(/[^0-9.]+/).filter(Boolean);let antes=parseFloat(nums[0])||0;let ahora=parseFloat(nums[nums.length-1])||0;if(!ahora)return null;return{url,antes,ahora};}
-function puntoEnCobertura(lt,ln,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];let inter=((yi>ln)!=(yj>ln))&&(lt<(xj-xi)*(ln-yi)/(yj-yi)+xi);if(inter)inside=!inside;}return inside;}
-async function cargar(){let res=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`);let txt=await res.text();let j=JSON.parse(txt.substring(47).slice(0,-2));let rows=j.table.rows;
-// A1 A2 solo texto
-let a1=getCell(rows[0]), a2=getCell(rows[1]), a3=getCell(rows[2]), a4=getCell(rows[3]), a5=getCell(rows[4]), a6=getCell(rows[5]), a7=getCell(rows[6]);
-if(a1 &&!esProducto(a1)){document.getElementById('f1').textContent=a1;document.getElementById('topBar').style.display='block';}
-if(a2 &&!esProducto(a2)){document.getElementById('f2').textContent=a2;document.getElementById('topBar').style.display='block';}
-// Logo A3
-if(a3 &&!esProducto(a3)){let u=extractUrl(a3);if(u){let lg=document.getElementById('logo');lg.src=u;lg.style.display='block';}}
-// Banner A5
-if(a5 &&!esProducto(a5)){let u=extractUrl(a5);if(u){let b=document.getElementById('bannerA5');b.style.display='block';b.innerHTML=`<img src="${u}" style="width:100%">`;}}
-// Banner verde A6
-if(a6 &&!esProducto(a6)){let b=document.getElementById('bannerA6');b.style.display='block';let u=extractUrl(a6);if(u){b.innerHTML=`<img src="${u}" style="width:100%">`;}else{b.textContent=a6;}}
-// Banner A7 antes de producto
-if(a7 &&!esProducto(a7)){let u=extractUrl(a7);if(u){let b=document.getElementById('bannerA7');b.style.display='block';b.innerHTML=`<img src="${u}" style="width:100%">`;}}
-// Productos: escanea TODA la columna A y solo agarra los que son producto
-let cont=document.getElementById('productos');cont.innerHTML='';let idc=0;
-rows.forEach(r=>{let raw=getCell(r);let p=parseProducto(raw);if(!p)return;let id='sku_'+idc++;DB[id]=p;let d=document.createElement('div');d.className='prod';d.innerHTML=`<img src="${p.url}"><div class="antes">${p.antes?'$'+p.antes:''}</div><div class="ahora">$${p.ahora}</div><div><button onclick="add('${id}',-1)">-</button> <span id="q_${id}">0</span> <button onclick="add('${id}',1)">+</button></div>`;cont.appendChild(d);});
+const SHEET_ID="1yOsHZc46GeAH4sDqjiJ8tmEecXWTCQIsQ3Xsz5TevbE";
+function getCell(r){try{return (r?.c?.[0]?.v||"").toString()}catch{return""}}
+function esProducto(t){return t.includes("http") && t.match(/\d+\s+\d+/);}
+async function cargar(){
+let r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`);
+let txt=await r.text(); let j=JSON.parse(txt.substring(47).slice(0,-2)); let rows=j.table.rows;
+let a1=getCell(rows[0]), a2=getCell(rows[1]);
+let top=document.getElementById('topBar');
+if(a1 &&!esProducto(a1) || a2 &&!esProducto(a2)){top.style.display='block'; top.innerHTML=(a1&&!esProducto(a1)?a1:"")+"<br><small>"+(a2&&!esProducto(a2)?a2:"")+"</small>";}else{top.style.display='none';}
+let a3=getCell(rows[2]); if(a3 &&!esProducto(a3) && a3.includes("http")){let lg=document.getElementById('logo');lg.src=a3.match(/https?:\/\/[^\s"']+/)[0];lg.style.display='block';}
+let cont=document.getElementById('productos'); cont.innerHTML='';
+rows.forEach(row=>{let raw=getCell(row); if(!esProducto(raw))return; let url=raw.match(/https?:\/\/[^\s"']+/)[0]; let nums=raw.replace(url,"").split(/[^0-9.]+/).filter(Boolean); let antes=nums[0]||""; let ahora=nums[nums.length-1]||""; let d=document.createElement('div'); d.className='prod'; d.innerHTML=`<img src="${url}"><div style="text-decoration:line-through;color:#888">$${antes}</div><div style="font-weight:900">$${ahora}</div>`; cont.appendChild(d);});
 }
-function add(id,d){if(!DB[id])return;if(!carrito[id])carrito[id]={q:0};carrito[id].q+=d;if(carrito[id].q<0)carrito[id].q=0;if(carrito[id].q>20)carrito[id].q=20;document.getElementById('q_'+id).textContent=carrito[id].q;let q=0,t=0;Object.keys(carrito).forEach(k=>{if(carrito[k].q>0){q+=carrito[k].q;t+=carrito[k].q*DB[k].ahora}});document.getElementById('carInfo').textContent=`🛒 ${q} - $${t.toFixed(2)}`;}
-function initCob(){if(mapCob){mapCob.invalidateSize();return}mapCob=L.map('mapCob').setView([17.0857,-96.7565],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapCob);L.polygon(POLIGONO,{color:'#fff',weight:2}).addTo(mapCob);mapCob.fitBounds(POLIGONO);}
-function initMap(){if(map){map.invalidateSize();return}map=L.map('map').setView([lat,lng],16);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);L.polygon(POLIGONO,{color:'#25D366',weight:2}).addTo(map);pin=L.marker([lat,lng],{draggable:true}).addTo(map);function check(){let ok=puntoEnCobertura(lat,lng,POLIGONO);document.getElementById('statusPin').innerHTML=ok?'✅ Dentro':'❌ Fuera';return ok;}pin.on('dragend',e=>{lat=e.target.getLatLng().lat;lng=e.target.getLatLng().lng;check();});map.on('click',e=>{pin.setLatLng(e.latlng);lat=e.latlng.lat;lng=e.latlng.lng;check();});check();}
-document.getElementById('btnCob').onclick=()=>{document.getElementById('modCob').classList.add('open');setTimeout(()=>initCob(),200);};
-document.getElementById('btnCar').onclick=()=>{let q=0,t=0,h='';Object.keys(carrito).forEach(k=>{if(carrito[k].q>0){t+=carrito[k].q*DB[k].ahora;q+=carrito[k].q;h+=`${carrito[k].q}x $${DB[k].ahora}<br>`}});if(q==0){alert('vacio');return;}let folio='PUNTO-'+Math.floor(1000+Math.random()*9000);document.getElementById('resumen').innerHTML=`Folio <b>${folio}</b><br>${h}Total $${t.toFixed(2)}`;document.getElementById('resumen').dataset.folio=folio;document.getElementById('modCar').classList.add('open');setTimeout(()=>{initMap();if(map)map.invalidateSize();},300);};
-document.getElementById('btnWhats').onclick=()=>{if(!puntoEnCobertura(lat,lng,POLIGONO)){alert('Fuera de cobertura, mueve el pin');return;}let total=0,det='';Object.keys(carrito).forEach(k=>{if(carrito[k].q>0){total+=carrito[k].q*DB[k].ahora;det+=`${carrito[k].q}x $${DB[k].ahora}%0A`}});let folio=document.getElementById('resumen').dataset.folio;window.open(`https://wa.me/${WHATSAPP}?text=${folio}%20${det}Total $${total}%20https://maps.google.com/?q=${lat},${lng}`,'_blank');};
 cargar();
 </script></body></html>
