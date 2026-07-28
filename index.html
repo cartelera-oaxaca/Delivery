@@ -22,8 +22,8 @@
 .antes{font-size:10px;color:var(--muted);text-decoration:line-through}.ahora{font-size:13px;font-weight:800}
 .qty{display:flex;justify-content:center;gap:8px;margin-top:6px;align-items:center}
 .qty button{width:26px;height:26px;background:#2a2a2a;color:#fff;border:1px solid #3a3a3a;border-radius:4px;font-weight:900;cursor:pointer}
-#carritoBar{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #3a3a3a;padding:12px 16px;display:flex;justify-content:space-between;z-index:1000}
-#carritoBar button{background:var(--white);color:#000;border:none;padding:10px 18px;border-radius:6px;font-weight:800;cursor:pointer}
+#carritoBar{position:fixed;bottom:0;left:0;right:0;background:#a8e6a3;color:#000;border-top:1px solid #8ac485;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:1000;font-weight:700}
+#carritoBar button{background:#000;color:#a8e6a3;border:none;padding:10px 18px;border-radius:6px;font-weight:800;cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;display:none;align-items:center;justify-content:center;padding:14px}
 .modal.open{display:flex}.modalBox{background:#0f0f0f;border:1px solid #3a3a3a;border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
 #map{width:100%;height:360px} #mapCobertura{width:100%;height:70vh} #frameCobertura{width:100%;height:70vh;border:none}
@@ -37,11 +37,9 @@
 <div style="padding:0 14px"><div id="bannerPromo"></div></div>
 <div id="productos"></div>
 <div id="carritoBar"><span id="carritoInfo">🛒 0 productos</span><button id="btnCarrito">Ver carrito</button></div>
-
 <div class="modal" id="modalCobertura"><div class="modalBox"><div style="padding:12px;display:flex;justify-content:space-between"><b>Cobertura</b><button onclick="cerrar('modalCobertura')">✕</button></div><div id="mapCobertura" style="display:none"></div><iframe id="frameCobertura" style="display:none"></iframe></div></div>
 <div class="modal" id="modalCarrito"><div class="modalBox" style="padding:14px"><div style="display:flex;justify-content:space-between"><b>Tu pedido</b><button onclick="cerrar('modalCarrito')">✕</button></div><div id="resumen" style="margin:12px 0;font-size:13px"></div><b style="font-size:13px">Coloca tu pin exacto:</b><div id="map" style="margin-top:8px;border-radius:10px;border:1px solid #333"></div><p id="statusPin" style="font-size:11px;margin-top:6px;color:#aaa"></p><button id="btnWhats" style="width:100%;margin-top:12px;background:#25D366;color:#000;padding:14px;border-radius:8px;font-weight:900;border:none">Continuar a WhatsApp</button></div></div>
 <div class="modal" id="modalProd"><div class="modalBox" style="max-width:600px;height:85vh;display:flex;flex-direction:column"><div style="padding:12px;display:flex;justify-content:space-between;border-bottom:1px solid #2a2a2a"><b id="prodTitle">Producto</b><button onclick="cerrar('modalProd')" style="background:#2a2a2a;color:#fff;border:1px solid #3a3a3a;padding:6px 10px;border-radius:4px">✕</button></div><iframe id="prodFrame" style="width:100%;flex:1;border:none"></iframe></div></div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const SHEET_ID="1yOsHZc46GeAH4sDqjiJ8tmEecXWTCQIsQ3Xsz5TevbE";
@@ -49,7 +47,6 @@ const WHATSAPP="5644276032";
 const DOMINIO="cartelera-oaxaca.github.io";
 const COBERTURA=[[17.067589540518618,-96.74071311950684],[17.105839557963257,-96.76165580749512],[17.10042200306545,-96.77229881286623],[17.06535457451177,-96.75159931270174]];
 let carrito={},latEntrega=17.0857,lngEntrega=-96.7565,pin=null,map=null,mapCob=null;
-
 if(!location.hostname.includes(DOMINIO) && location.hostname!=="" &&!location.hostname.includes("localhost") &&!location.hostname.includes("127.0.0.1")){
   document.documentElement.innerHTML="<body style='background:#000;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;font-family:sans-serif'><div><h1>⛔ Contenido Protegido</h1><p>El Punto Delivery</p></div></body>";
   throw new Error("Dominio no autorizado");
@@ -68,7 +65,7 @@ async function cargarHoja(){
   const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
   const res=await fetch(url); const txt=await res.text();
   const json=JSON.parse(txt.substring(47).slice(0,-2)); const rows=json.table.rows;
-  const a1=getCell(rows[0],0), a2=getCell(rows[1],0), a3=getCell(rows[2],0), a4=getCell(rows[3],0), a5=getCell(rows[4],0), a6=getCell(rows[5],0), a7=getCell(rows[6],0);
+  const a1=getCell(rows[0],0), a2=getCell(rows[1],0), a3=getCell(rows[2],0), a5=getCell(rows[4],0), a6=getCell(rows[5],0), a7=getCell(rows[6],0);
   document.getElementById('f1').textContent=a1;
   document.getElementById('f2').textContent=a2;
   document.getElementById('f5').textContent=a5;
